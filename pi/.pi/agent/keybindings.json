@@ -1,5 +1,6 @@
 {
   "$schema": "https://pi.dev/schemas/keybindings.schema.json",
   "app.session.resume": ["left"],
+  "app.session.rename": [],
   "tui.altScreen.search": ["ctrl+f"]
 }

@@ -13,14 +13,11 @@
     "ls",
     "+codemode"
   ],
-  "skills": [
-    "~/.ai/control-objects/skills"
-  ],
   "packages": [
     "npm:@tintinweb/pi-subagents"
   ],
   "theme": "vscode",
-  "lastChangelogVersion": "1.6.1",
+  "lastChangelogVersion": "1.7.0",
   "editorPaddingX": 1,
   "showHardwareCursor": true,
   "enableInstallTelemetry": false,
