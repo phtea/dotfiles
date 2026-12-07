@@ -2,9 +2,9 @@
  * Compact one-line footer, everything left-aligned:
  *   ~/Projects/foo (master) · qwen3-8 · 38% (128k)
  *
- * Updates the native working indicator with elapsed time and average TPS over
- * the whole working period, from streamed text, thinking and tool-call deltas
- * (four chars per token).
+ * Updates the native working indicator with elapsed time, the average TPS over
+ * the whole working period and a trailing-window TPS, from streamed text,
+ * thinking and tool-call deltas (four chars per token).
  */
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Text, truncateToWidth } from "@earendil-works/pi-tui";
@@ -12,6 +12,7 @@ import { Text, truncateToWidth } from "@earendil-works/pi-tui";
 const CHARS_PER_TOKEN = 4;
 const MIN_SPAN_MS = 250;
 const WORK_UPDATE_MS = 250;
+const TPS_WINDOW_MS = 10_000;
 
 function fmtTokens(n: number): string {
 	return n >= 1000 ? `${(n / 1000).toFixed(1)}k` : `${n}`;
@@ -35,11 +36,13 @@ export default function (pi: ExtensionAPI) {
 	let runStartAt: number | undefined;
 	let runOutputTokens = 0;
 	let runChars = 0; // chars streamed since run start (for avg TPS)
+	let tpsWindow: { t: number; chars: number }[] = []; // streamed chars inside the trailing window
 	let workTimer: ReturnType<typeof setInterval> | undefined;
 	let lastLabel: string | undefined;
 
 	function resetStream() {
 		runChars = 0;
+		tpsWindow = [];
 	}
 
 	function stopWorking() {
@@ -56,12 +59,36 @@ export default function (pi: ExtensionAPI) {
 		return new Text(theme.fg("dim", text));
 	});
 
+	// TPS over a trailing window, so the indicator shows current speed instead of
+	// only the whole-run average
+	function windowRate(now: number, elapsed: number): number {
+		const spanMs = Math.min(elapsed, TPS_WINDOW_MS);
+		if (spanMs < MIN_SPAN_MS) return 0;
+		const cutoff = now - spanMs;
+		let chars = 0;
+		let keepFrom = tpsWindow.length;
+		for (let i = tpsWindow.length - 1; i >= 0; i--) {
+			if (tpsWindow[i].t < cutoff) {
+				keepFrom = i + 1;
+				break;
+			}
+			chars += tpsWindow[i].chars;
+		}
+		if (keepFrom < tpsWindow.length) tpsWindow.splice(0, keepFrom);
+		if (chars === 0) return 0;
+		return Math.round((chars * 1000) / CHARS_PER_TOKEN / spanMs);
+	}
+
 	function updateWorking(ctx: ExtensionContext) {
 		if (runStartAt === undefined) return;
 		const now = performance.now();
 		const elapsed = now - runStartAt;
 		const rate = elapsed >= MIN_SPAN_MS ? Math.round((runChars * 1000) / CHARS_PER_TOKEN / elapsed) : 0;
-		const label = rate > 0 ? `Working... ${fmtDuration(elapsed)} · ${rate} tok/s` : `Working... ${fmtDuration(elapsed)}`;
+		const short = windowRate(now, elapsed);
+		const parts = [`Working... ${fmtDuration(elapsed)}`];
+		if (rate > 0) parts.push(`${rate} tok/s`);
+		if (short > 0) parts.push(`${short} tok/s (${TPS_WINDOW_MS / 1000}s)`);
+		const label = parts.join(" · ");
 		if (label === lastLabel) return;
 		lastLabel = label;
 		ctx.ui.setWorkingMessage(label);
@@ -71,6 +98,7 @@ export default function (pi: ExtensionAPI) {
 		if (runStartAt === undefined) {
 			runOutputTokens = 0;
 			runChars = 0;
+			tpsWindow = [];
 		}
 		runStartAt ??= performance.now();
 		if (ctx.mode !== "tui" || workTimer) return;
@@ -85,6 +113,7 @@ export default function (pi: ExtensionAPI) {
 		if (delta.type !== "text_delta" && delta.type !== "thinking_delta" && delta.type !== "toolcall_delta") return;
 		if (!delta.delta) return;
 		runChars += delta.delta.length;
+		tpsWindow.push({ t: performance.now(), chars: delta.delta.length });
 	});
 
 	pi.on("message_end", (event, ctx) => {

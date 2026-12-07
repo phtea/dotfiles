@@ -3,8 +3,8 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 
 // Mirror the session execution directory (maintained by the session-workspace
 // extension) into a tmux pane option so tmux can open new panes there. The
-// Alt-C binding in tmux.conf reads it:
-//   bind -n M-c run-shell 'dir=$(tmux show-options -p -q -v -t "#{pane_id}" @pi_pane_cwd); ...'
+// prefix-g binding in tmux.conf reads it:
+//   bind g run-shell 'dir=$(tmux show-options -p -q -v -t "#{pane_id}" @pi_pane_cwd); ...'
 //
 // The pane option always holds the latest directory the session is working in
 // (worktree, changed cwd), not the shell's starting directory. It is cleared
@@ -33,15 +33,41 @@ export default function (pi: ExtensionAPI) {
 		return origin;
 	}
 
+	// A subagent owns the pane's directory while it works: it publishes its own cwd and
+	// this session stays quiet, so the option holds the agent that is actually working
+	// instead of whichever session happened to write last.
+	const subagents = new Set<string>();
 	let last: string | undefined;
-	function publish(ctx: ExtensionContext) {
+	let sessionCtx: ExtensionContext | undefined;
+	function publish(ctx: ExtensionContext, force = false) {
+		sessionCtx = ctx;
+		if (subagents.size > 0 && !force) return;
 		let dir: string | undefined;
 		try { dir = currentCwd(ctx); }
 		catch { return; }
-		if (!dir || dir === last) return;
+		if (!dir || (dir === last && !force)) return;
 		last = dir;
 		void tmux("set-option", "-pq", "-t", pane, OPTION, dir);
 	}
+
+	function track(data: unknown, active: boolean) {
+		const id = (data as { id?: unknown } | undefined)?.id;
+		if (typeof id !== "string" || !id) return;
+		if (active) {
+			subagents.add(id);
+			return;
+		}
+		subagents.delete(id);
+		// Hand the directory back once the last subagent is gone.
+		if (subagents.size === 0 && sessionCtx) publish(sessionCtx, true);
+	}
+	pi.events.on("subagents:started", (data) => track(data, true));
+	pi.events.on("subagents:completed", (data) => track(data, false));
+	pi.events.on("subagents:failed", (data) => track(data, false));
+	pi.events.on("subagents:disposed", () => {
+		subagents.clear();
+		if (sessionCtx) publish(sessionCtx, true);
+	});
 
 	// session_start covers resume (the journal already holds the last
 	// selection); tool_execution_end covers in-run switches; agent_settled and

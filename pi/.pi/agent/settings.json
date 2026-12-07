@@ -26,7 +26,7 @@
   "hideThinkingBlock": true,
   "compaction": {
     "enabled": true,
-    "reserveTokens": 40000,
+    "reserveTokens": 16384,
     "keepRecentTokens": 20000
   },
   "extensionChangelogVersions": {

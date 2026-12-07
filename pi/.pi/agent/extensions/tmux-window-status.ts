@@ -40,9 +40,11 @@ export default function (pi: ExtensionAPI) {
 	let phase: "idle" | "running" | "ready" = "idle";
 	let waiting = false;
 	let pending = Promise.resolve();
-	let lastColor: string | undefined;
 	let label = "";
 	let lastLabel: string | undefined;
+	// Subagents run in this process but outside the parent's agent run, so the window
+	// would fall back to gray while they keep working. Track them to stay blue.
+	const subagents = new Set<string>();
 	async function syncAgents() {
 		const listing = await tmux("list-windows", "-a", "-F", "#{@pi_window_color}");
 		if (listing === undefined) return;
@@ -62,14 +64,17 @@ export default function (pi: ExtensionAPI) {
 	function render() {
 		const id = windowId;
 		if (!id) return;
-		const color = colors[waiting ? "waiting" : phase];
+		const busy = phase === "running" || subagents.size > 0;
+		const color = colors[waiting ? "waiting" : busy ? "running" : phase];
 		const nextLabel = label;
 		pending = pending.then(async () => {
-			if (lastColor !== color) {
-				const result = color
-					? await tmux("set-option", "-w", "-t", id, colorOption, color)
-					: await tmux("set-option", "-wqu", "-t", id, colorOption);
-				if (result !== undefined) lastColor = color;
+			// Dedup against tmux, not a cache: the select-window hook clears the color behind
+			// our back, and a stale cache would swallow the next write.
+			const current = await tmux("show-options", "-wqv", "-t", id, colorOption);
+			if ((current ?? "").trim() !== color) {
+				await (color
+					? tmux("set-option", "-w", "-t", id, colorOption, color)
+					: tmux("set-option", "-wqu", "-t", id, colorOption));
 			}
 			if (lastLabel !== nextLabel) {
 				// The config strips the sentinel. It keeps a trailing semicolon literal.
@@ -83,15 +88,33 @@ export default function (pi: ExtensionAPI) {
 		return pending;
 	}
 
+	function pidAlive(pid: string | undefined) {
+		const value = Number(pid);
+		if (!Number.isInteger(value) || value <= 0) return false;
+		try {
+			process.kill(value, 0);
+			return true;
+		} catch (error) {
+			// EPERM means the pid exists but belongs to someone else.
+			return (error as { code?: string }).code === "EPERM";
+		}
+	}
+
 	pi.on("session_start", async (_event, ctx) => {
 		if (ctx.mode !== "tui") return;
 		const id = await tmux("display-message", "-p", "-t", pane, "#{window_id}");
 		if (!id || !/^@\d+$/.test(id)) return;
 
-		// In a split window, only one Pi instance controls the window tab.
+		// In a split window, only one Pi instance controls the window tab. A dead owner must
+		// not freeze it: reclaim the tab when the recorded pid is gone.
 		const owner = String(process.pid);
 		await tmux("set-option", "-woq", "-t", id, ownerOption, owner);
-		if (await tmux("show-options", "-wqv", "-t", id, ownerOption) !== owner) return;
+		let held = await tmux("show-options", "-wqv", "-t", id, ownerOption);
+		if (held !== owner && !pidAlive(held)) {
+			await tmux("set-option", "-wq", "-t", id, ownerOption, owner);
+			held = await tmux("show-options", "-wqv", "-t", id, ownerOption);
+		}
+		if (held !== owner) return;
 
 		windowId = id;
 		label = tabLabel(pi.getSessionName());
@@ -121,6 +144,24 @@ export default function (pi: ExtensionAPI) {
 	});
 	pi.on("ui_prompt_end", () => {
 		waiting = false;
+		return render();
+	});
+
+	// Subagent lifecycle published by pi-subagents. Every started agent ends with
+	// completed or failed; disposed clears the rest when the session shuts down.
+	const trackSubagent = (data: unknown, active: boolean) => {
+		const id = (data as { id?: unknown } | undefined)?.id;
+		if (typeof id === "string" && id) {
+			if (active) subagents.add(id);
+			else subagents.delete(id);
+		}
+		return render();
+	};
+	pi.events.on("subagents:started", (data) => trackSubagent(data, true));
+	pi.events.on("subagents:completed", (data) => trackSubagent(data, false));
+	pi.events.on("subagents:failed", (data) => trackSubagent(data, false));
+	pi.events.on("subagents:disposed", () => {
+		subagents.clear();
 		return render();
 	});
 
