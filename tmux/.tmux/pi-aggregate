@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Пересчёт глобальных счётчиков pi-агентов (@pi_agents_*) по цветам окон.
+# Вызывается хуком tmux after-select-window: снятие жёлтого цвета меняет
+# агрегат, а событий pi при этом не происходит.
+#
+# Использование: pi-aggregate <путь-к-сокету-tmux>
+#
+# Цвета должны совпадать с pi/.pi/agent/extensions/tmux-window-status.ts.
+set -u
+
+sock="${1:-}"
+if [ -z "$sock" ]; then
+	echo "usage: pi-aggregate <tmux-socket>" >&2
+	exit 2
+fi
+
+listing=$(tmux -S "$sock" list-windows -a -F "#{@pi_window_color}" 2>/dev/null) || exit 0
+
+recompute() {
+	option="$1"
+	color="$2"
+	n=$(printf '%s\n' "$listing" | grep -cx "$color" || true)
+	cur=$(tmux -S "$sock" show-options -gqv "$option" 2>/dev/null || true)
+	if [ "$n" -gt 0 ]; then
+		next="$n"
+	else
+		next=""
+	fi
+	[ "$cur" = "$next" ] && return 0
+	if [ "$n" -gt 0 ]; then
+		tmux -S "$sock" set-option -gq "$option" "$n"
+	else
+		tmux -S "$sock" set-option -gqu "$option"
+	fi
+}
+
+recompute "@pi_agents_running" "#61aeee"
+recompute "@pi_agents_waiting" "#c678dd"
+recompute "@pi_agents_ready" "#e5c07b"

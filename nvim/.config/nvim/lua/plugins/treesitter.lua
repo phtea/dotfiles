@@ -1,4 +1,4 @@
-local languages = { "lua", "python", "bash", "vim", "javascript", "typescript", "json", "yaml", "markdown", "ruby" }
+local languages = { "lua", "python", "bash", "vim", "javascript", "typescript", "json", "yaml", "markdown", "ruby", "go" }
 
 require('nvim-treesitter').install(languages)
 vim.api.nvim_create_autocmd('FileType', {

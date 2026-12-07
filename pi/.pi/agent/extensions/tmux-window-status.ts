@@ -11,6 +11,11 @@ const colors = {
 const ownerOption = "@pi_window_owner";
 const colorOption = "@pi_window_color";
 const labelOption = "@pi_window_label";
+const agentsOptions = [
+	{ color: colors.running, option: "@pi_agents_running" },
+	{ color: colors.waiting, option: "@pi_agents_waiting" },
+	{ color: colors.ready, option: "@pi_agents_ready" },
+];
 
 function tabLabel(name: string | undefined): string {
 	return (name ?? "")
@@ -38,6 +43,21 @@ export default function (pi: ExtensionAPI) {
 	let lastColor: string | undefined;
 	let label = "";
 	let lastLabel: string | undefined;
+	async function syncAgents() {
+		const listing = await tmux("list-windows", "-a", "-F", "#{@pi_window_color}");
+		if (listing === undefined) return;
+		const counts = agentsOptions.map(({ color }) => listing.split(color).length - 1);
+		await Promise.all(
+			agentsOptions.map(async ({ option }, index) => {
+				const next = counts[index] > 0 ? String(counts[index]) : "";
+				const current = await tmux("show-options", "-gqv", option);
+				if ((current ?? "").trim() === next) return;
+				await (counts[index] > 0
+					? tmux("set-option", "-gq", option, next)
+					: tmux("set-option", "-gqu", option));
+			}),
+		);
+	}
 
 	function render() {
 		const id = windowId;
@@ -58,6 +78,7 @@ export default function (pi: ExtensionAPI) {
 					: await tmux("set-option", "-wqu", "-t", id, labelOption);
 				if (result !== undefined) lastLabel = nextLabel;
 			}
+			await syncAgents();
 		});
 		return pending;
 	}
@@ -81,12 +102,17 @@ export default function (pi: ExtensionAPI) {
 		label = tabLabel(event.name);
 		return render();
 	});
-	pi.on("agent_start", () => {
+	pi.on("agent_start", async () => {
 		phase = "running";
 		return render();
 	});
-	pi.on("agent_settled", (event) => {
+	pi.on("agent_settled", async (event) => {
 		phase = event.aborted ? "idle" : "ready";
+		// A window the user already sees goes gray, as if the answer was read.
+		if (phase === "ready" && windowId) {
+			const active = await tmux("display-message", "-p", "-t", windowId, "#{window_active}");
+			if (active === "1") phase = "idle";
+		}
 		return render();
 	});
 	pi.on("ui_prompt_start", () => {
@@ -108,5 +134,6 @@ export default function (pi: ExtensionAPI) {
 			"set-option", "-wqu", "-t", id, labelOption, ";",
 			"set-option", "-wqu", "-t", id, ownerOption,
 		);
+		await syncAgents();
 	});
 }

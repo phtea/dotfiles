@@ -1,8 +1,8 @@
 {
   "$schema": "https://pi.dev/schemas/settings.schema.json",
   "defaultProvider": "fts_liga",
-  "defaultModel": "qwen3-8-27b-nvfp4",
-  "defaultThinkingLevel": "medium",
+  "defaultModel": "cld-liga-llm",
+  "defaultThinkingLevel": "high",
   "defaultTools": [
     "read",
     "bash",
@@ -17,13 +17,13 @@
     "npm:@tintinweb/pi-subagents"
   ],
   "theme": "vscode",
-  "lastChangelogVersion": "1.7.0",
+  "lastChangelogVersion": "1.8.0",
   "editorPaddingX": 1,
   "showHardwareCursor": true,
   "enableInstallTelemetry": false,
   "doubleEscapeAction": "tree",
   "tuiMode": "fullscreen",
-  "hideThinkingBlock": false,
+  "hideThinkingBlock": true,
   "compaction": {
     "enabled": true,
     "reserveTokens": 40000,
