@@ -4,6 +4,8 @@ vim.cmd[[
   set undofile noswapfile winborder=single tm=10000
 ]]
 
+vim.opt.langmap = "ёйцукенгшщзхъфывапролджэячсмитьбю;`qwertyuiop[]asdfghjkl\\;'zxcvbnm\\,.,ЁЙЦУКЕНГШЩЗХЪФЫВАПРОЛДЖЭЯЧСМИТЬБЮ;~QWERTYUIOP{}ASDFGHJKL:\"ZXCVBNM<>"
+
 -- Remove the mouse help entry and its separator from the context menu.
 pcall(vim.cmd, [[aunmenu PopUp.How-to\ disable\ mouse]])
 pcall(vim.cmd, "aunmenu PopUp.-2-")
