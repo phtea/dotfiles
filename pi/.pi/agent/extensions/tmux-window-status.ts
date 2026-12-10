@@ -6,6 +6,7 @@ const colors = {
 	running: "#61aeee",
 	ready: "#e5c07b",
 	waiting: "#c678dd",
+	dontForget: "#e5a000",
 };
 
 const ownerOption = "@pi_window_owner";
@@ -39,6 +40,7 @@ export default function (pi: ExtensionAPI) {
 	let windowId: string | undefined;
 	let phase: "idle" | "running" | "ready" = "idle";
 	let waiting = false;
+	let dontForget = false;
 	let pending = Promise.resolve();
 	let label = "";
 	let lastLabel: string | undefined;
@@ -65,7 +67,9 @@ export default function (pi: ExtensionAPI) {
 		const id = windowId;
 		if (!id) return;
 		const busy = phase === "running" || subagents.size > 0;
-		const color = colors[waiting ? "waiting" : busy ? "running" : phase];
+		const color = dontForget && !waiting && !busy
+			? colors.dontForget
+			: colors[waiting ? "waiting" : busy ? "running" : phase];
 		const nextLabel = label;
 		pending = pending.then(async () => {
 			// Dedup against tmux, not a cache: the select-window hook clears the color behind
@@ -127,6 +131,7 @@ export default function (pi: ExtensionAPI) {
 	});
 	pi.on("agent_start", async () => {
 		phase = "running";
+		dontForget = false;
 		return render();
 	});
 	pi.on("agent_settled", async (event) => {
@@ -176,5 +181,14 @@ export default function (pi: ExtensionAPI) {
 			"set-option", "-wqu", "-t", id, ownerOption,
 		);
 		await syncAgents();
+	});
+
+	pi.registerCommand("dont-forget", {
+		description: "Mark the tmux window as 'don't forget' until the next request",
+		async handler(_args, ctx) {
+			dontForget = true;
+			await render();
+			ctx.ui.notify("Window marked: don't forget", "info");
+		},
 	});
 }
