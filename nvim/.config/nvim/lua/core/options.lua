@@ -6,10 +6,6 @@ vim.cmd[[
 
 vim.opt.langmap = "ёйцукенгшщзхъфывапролджэячсмитьбю;`qwertyuiop[]asdfghjkl\\;'zxcvbnm\\,.,ЁЙЦУКЕНГШЩЗХЪФЫВАПРОЛДЖЭЯЧСМИТЬБЮ;~QWERTYUIOP{}ASDFGHJKL:\"ZXCVBNM<>"
 
--- Remove the mouse help entry and its separator from the context menu.
-pcall(vim.cmd, [[aunmenu PopUp.How-to\ disable\ mouse]])
-pcall(vim.cmd, "aunmenu PopUp.-2-")
-
 vim.opt.statusline:prepend("%{get(b:, 'gitsigns_head', '') == '' ? '' : b:gitsigns_head . ' '}") -- git branch
 
 -- Filetype mappings
