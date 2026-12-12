@@ -9,11 +9,8 @@
  * for "Type something...". Escape in the editor goes back to the options,
  * Escape in the options cancels.
  *
- * Rings the terminal bell when the dialog opens so tmux marks the window
- * (monitor-bell + window-status-bell-style), just like notify-sound does
- * when a run settles — a waiting-for-you window becomes visible from other
- * windows. Also sends a desktop notification (no sound): a question is a
- * mid-run interruption, so it is quieter than the agent_settled one.
+ * Sends a cmux notification (no sound): a question is a mid-run interruption,
+ * so it is quieter than the agent_settled one.
  */
 import { execFile } from "node:child_process";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -83,14 +80,26 @@ export default function question(pi: ExtensionAPI) {
 
 			const allOptions: DisplayOption[] = [...params.options, { label: "Type something.", isOther: true }];
 
-			// Mark the tmux window: bell flag -> window-status-bell-style (bold,underscore).
-			process.stdout.write("\u0007");
-
 			// Desktop notification without sound: the question needs the user's
 			// attention mid-run, but should not interrupt like a finished run.
-			if (process.platform === "linux" && process.env.XDG_SESSION_TYPE) {
-				const body = params.question.replace(/\s+/gu, " ").trim().slice(0, 200);
-				execFile("notify-send", ["-a", "pi", "-u", "normal", "Pi: вопрос", body], { timeout: 3000 }, () => {});
+			const notifyBody = params.question.replace(/\s+/gu, " ").trim().slice(0, 200);
+			if (process.env.CMUX_TUI_SOCKET && process.env.CMUX_TUI_TERMINAL_ID) {
+				// cmux-tui: an unread mark on the tab and workspace in every client.
+				execFile(
+					"cmux",
+					["notify", "--surface", process.env.CMUX_TUI_TERMINAL_ID!, "--title", "Pi: вопрос", "--body", notifyBody],
+					{ timeout: 3000 },
+					() => {},
+				);
+			} else if (process.platform === "linux" && process.env.XDG_SESSION_TYPE) {
+				execFile("notify-send", ["-a", "pi", "-u", "normal", "Pi: вопрос", notifyBody], { timeout: 3000 }, () => {});
+			}
+
+			// cmux-tui: mark the tab blocked while the dialog waits. The journal is
+			// quiet during the wait, so this sticks; the tool's own end event after
+			// the answer restores working.
+			if (process.env.CMUX_TUI_SOCKET && process.env.CMUX_TUI_TERMINAL_ID) {
+				execFile("cmux", ["agent", "report", "--terminal", process.env.CMUX_TUI_TERMINAL_ID, "--state", "blocked", "--source", "socket"], { timeout: 3000 }, () => {});
 			}
 
 			const result = await ctx.ui.custom<{ answer: string; wasCustom: boolean; index?: number } | null>(
@@ -240,6 +249,11 @@ export default function question(pi: ExtensionAPI) {
 					};
 				},
 			);
+
+			// Restore working: the turn continues once the answer is in.
+			if (process.env.CMUX_TUI_SOCKET && process.env.CMUX_TUI_TERMINAL_ID) {
+				execFile("cmux", ["agent", "report", "--terminal", process.env.CMUX_TUI_TERMINAL_ID, "--state", "working", "--source", "socket"], { timeout: 3000 }, () => {});
+			}
 
 			// Build simple options list for details
 			const simpleOptions = params.options.map((o) => o.label);

@@ -6,8 +6,7 @@
  *   final answer and plays the desktop notification sound);
  * - Kitty: OSC 99 terminal notification, otherwise OSC 777 (Ghostty, iTerm2,
  *   WezTerm, rxvt-unicode);
- * - always a terminal bell: tmux marks the window (monitor-bell) and
- *   bell-only terminals still get a sound.
+ * - cmux: unread notification on the Pi terminal/workspace;
  *
  * `agent_settled` fires only after retries, auto-compaction and queued
  * follow-up messages are done — i.e. the final answer is ready. Aborted
@@ -73,16 +72,22 @@ export default function (pi: ExtensionAPI) {
 		const body = lastAssistantText(ctx);
 		const title = "Pi: готов";
 
-		if (process.platform === "linux" && process.env.XDG_SESSION_TYPE) {
-			desktopNotify(title, body);
-		}
-		if (process.env.KITTY_WINDOW_ID) {
-			notifyOSC99(title, body);
+		if (process.env.CMUX_TUI_SOCKET && process.env.CMUX_TUI_TERMINAL_ID) {
+			execFile(
+				"cmux",
+				["notify", "--surface", process.env.CMUX_TUI_TERMINAL_ID!, "--title", title, "--body", body.slice(0, MAX_BODY)],
+				{ timeout: 3000 },
+				() => {},
+			);
 		} else {
-			notifyOSC777(title, body);
+			if (process.platform === "linux" && process.env.XDG_SESSION_TYPE) {
+				desktopNotify(title, body);
+			}
+			if (process.env.KITTY_WINDOW_ID) {
+				notifyOSC99(title, body);
+			} else {
+				notifyOSC777(title, body);
+			}
 		}
-		// Bell: marks the tmux window (monitor-bell) and works on terminals
-		// without desktop notifications.
-		process.stdout.write("\x07");
 	});
 }

@@ -17,7 +17,7 @@
     "npm:@tintinweb/pi-subagents"
   ],
   "theme": "vscode",
-  "lastChangelogVersion": "1.9.0",
+  "lastChangelogVersion": "1.10.0",
   "editorPaddingX": 1,
   "showHardwareCursor": true,
   "enableInstallTelemetry": false,
@@ -31,5 +31,6 @@
   },
   "extensionChangelogVersions": {
     "{\"source\":\"npm:@tintinweb/pi-subagents\",\"scope\":\"user\"}": "0.26.3"
-  }
+  },
+  "radiusIntroShown": true
 }
