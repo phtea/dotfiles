@@ -11,6 +11,7 @@ vim.keymap.set("n", "<F1>", "<CMD>cprev<CR>", { silent = true, desc = "Quickfix:
 vim.keymap.set("n", "<F2>", "<CMD>cnext<CR>", { silent = true, desc = "Quickfix: next" })
 
 vim.keymap.set("n", "<leader>p", H.copy_relative_path, { desc = "Copy: relative path" })
+vim.keymap.set("n", "<leader>P", H.copy_absolute_path, { desc = "Copy: absolute path" })
 
 -- Lsp
 vim.keymap.set("n", "gd", function() vim.lsp.buf.definition() end, { desc = "LSP: Goto Definition", })
