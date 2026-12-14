@@ -95,8 +95,8 @@ export PATH="$PATH:/opt/helix"
 export PATH="$HOME/go/bin:$PATH"
 export PATH="$PATH:$HOME/scripts"
 export PATH="$PATH:$HOME/.tmux"
-export PATH="/home/hdu/bin:$PATH"
-export PATH="/home/hdu/.cmux/bin:$PATH"
+export PATH="$HOME/bin:$PATH"
+export PATH="$HOME/.cmux/bin:$PATH"
 [ -f "$HOME/.cargo/env" ] && source "$HOME/.cargo/env"
 
 # rigprep config file

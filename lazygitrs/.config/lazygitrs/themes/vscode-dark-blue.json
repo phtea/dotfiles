@@ -1,0 +1,16 @@
+{
+  "id": "vscode-dark-blue",
+  "name": "VS Code Dark Blue",
+  "appearance": "dark",
+  "background": "#1F1F1F",
+  "selected_bg": "#193B5B",
+  "text": "#D4D4D4",
+  "text_strong": "#FFFFFF",
+  "text_dimmed": "#ABBED0",
+  "primary": "#79BFFF",
+  "secondary": "#DAA4D7",
+  "success": "#93CF83",
+  "error": "#FF8585",
+  "warning": "#DCDCAA",
+  "info": "#70D5DE"
+}
