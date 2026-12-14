@@ -4,7 +4,6 @@ dotfiles, which include:
 - vim
 - nvim
 - lazygit
-- lazygitrs
 - lazydocker
 - ghostty
 - helix
