@@ -30,7 +30,7 @@
     "keepRecentTokens": 20000
   },
   "extensionChangelogVersions": {
-    "{\"source\":\"npm:@tintinweb/pi-subagents\",\"scope\":\"user\"}": "0.26.3"
+    "{\"source\":\"npm:@tintinweb/pi-subagents\",\"scope\":\"user\"}": "0.27.0"
   },
   "radiusIntroShown": true
 }
