@@ -1,9 +1,14 @@
 // cmux-tui-journal-plugin
 import { execFile, spawn } from "node:child_process";
+import { isSubagentSession } from "./shared/subagent-guard";
 
 const helper = process.env.CMUX_TUI_HOOK;
 
 function emit(nativeEvent: string, event: unknown, context: any): void {
+  // Subagent runs are intermediate: their lifecycle events would land on the
+  // parent terminal (shared CMUX_* env) and trigger "Pi finished" notices and
+  // premature done-checkmarks. Journal only the root session.
+  if (isSubagentSession(context)) return;
   if (!process.env.CMUX_TUI_SOCKET || !process.env.CMUX_TUI_TERMINAL_ID || !helper) return;
   const promptState = nativeEvent === "ui_prompt_start" ? "blocked" : nativeEvent === "ui_prompt_end" ? "working" : undefined;
   let payload: string;

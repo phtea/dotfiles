@@ -14,6 +14,7 @@
  */
 import { execFile } from "node:child_process";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { isSubagentSession } from "../shared/subagent-guard";
 
 const MAX_BODY = 200;
 
@@ -68,6 +69,9 @@ function lastAssistantText(ctx: ExtensionContext): string {
 export default function (pi: ExtensionAPI) {
 	pi.on("agent_settled", async (event, ctx) => {
 		if (event.aborted) return;
+		// Intermediate run: a subagent settled inside the parent process (it shares
+		// the parent's CMUX_*/terminal env). Only the root session is user-facing.
+		if (isSubagentSession(ctx)) return;
 
 		const body = lastAssistantText(ctx);
 		const title = "Pi: готов";
