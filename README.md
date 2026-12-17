@@ -1,6 +1,7 @@
 dotfiles, which include:
 - bash
 - tmux (with tmux-sessionazier helper script)
+- cmux-tui
 - vim
 - nvim
 - lazygit
