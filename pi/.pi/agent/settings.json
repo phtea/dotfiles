@@ -17,7 +17,7 @@
     "npm:@tintinweb/pi-subagents"
   ],
   "theme": "vscode",
-  "lastChangelogVersion": "1.10.0",
+  "lastChangelogVersion": "1.11.0",
   "editorPaddingX": 1,
   "showHardwareCursor": true,
   "enableInstallTelemetry": false,
