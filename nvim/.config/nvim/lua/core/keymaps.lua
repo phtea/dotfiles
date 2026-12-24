@@ -13,11 +13,6 @@ vim.keymap.set("n", "<leader>P", function() copy_path(vim.fn.expand("%:p")) end,
 
 -- Lsp
 vim.keymap.set("n", "gd", function() vim.lsp.buf.definition() end, { desc = "LSP: Goto Definition", })
-vim.keymap.set("n", "<leader>td", function()
-	local enabled = not vim.diagnostic.is_enabled()
-	vim.diagnostic.enable(enabled)
-	print("Diagnostics: " .. (enabled and "ON" or "OFF"))
-end, { desc = "LSP: Toggle diagnostics" })
 vim.api.nvim_create_user_command("Fmt", function() vim.lsp.buf.format() end, { nargs = 0, desc = "LSP: Format buffer" })
 
 -- Terminal apps
