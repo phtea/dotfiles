@@ -1,13 +1,25 @@
 local languages = { "lua", "python", "bash", "vim", "javascript", "typescript", "json", "yaml", "markdown", "ruby", "go" }
 
-require('nvim-treesitter').install(languages)
-vim.api.nvim_create_autocmd('FileType', {
-	pattern = languages,
-	callback = function()
-		vim.treesitter.start()
-		vim.bo.indentexpr = require("nvim-treesitter").indentexpr
+local ts = require("nvim-treesitter")
+ts.install(languages)
+
+vim.api.nvim_create_autocmd("PackChanged", {
+	callback = function(ev)
+		if ev.data.kind == "update" and ev.data.spec.name == "nvim-treesitter" then
+			vim.cmd.TSUpdate()
+		end
 	end,
 })
 
-vim.keymap.set({"n","x","o"}, "<M-o>", function() vim.treesitter.select("parent", vim.v.count1) end, { desc = "TS: Select parent" })
-vim.keymap.set({"n","x","o"}, "<M-i>", function() vim.treesitter.select("child", vim.v.count1) end, { desc = "TS: Select child" })
+vim.api.nvim_create_autocmd("FileType", {
+	callback = function(ev)
+		local lang = vim.treesitter.language.get_lang(ev.match)
+		if not vim.list_contains(languages, lang) then return end
+		if not vim.treesitter.language.add(lang) then return end
+
+		vim.treesitter.start(ev.buf, lang)
+		if vim.treesitter.query.get(lang, "indents") then
+			vim.bo[ev.buf].indentexpr = ts.indentexpr
+		end
+	end,
+})

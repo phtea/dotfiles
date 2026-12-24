@@ -13,7 +13,7 @@ autocmd("TermOpen", {
 autocmd("TermClose", {
 	callback = function(e)
 		vim.schedule(function() pcall(vim.api.nvim_buf_delete, e.buf, { force = true }) end) -- free terminal resources
-		vim.cmd [[setlocal cmdheight& laststatus=2]]
+		vim.cmd [[setlocal cmdheight=1 laststatus=3]]
 	end
 })
 

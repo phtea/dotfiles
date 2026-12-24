@@ -1,21 +1,23 @@
-local H = require("core.helper_functions")
-
 vim.g.mapleader = " "
-
-vim.keymap.set("n", "<leader>w", "<C-W>", { remap = true, desc = "Window prefix remap" })
 
 vim.keymap.set({ "n", "v" }, "<leader>y", [["+y]], { desc = "Yank: to system clipboard" })
 vim.keymap.set("n", "<leader>Y", [["+y$]], { desc = "Yank: to system clipboard to EOL" })
 
-vim.keymap.set("n", "<F1>", "<CMD>cprev<CR>", { silent = true, desc = "Quickfix: prev" })
-vim.keymap.set("n", "<F2>", "<CMD>cnext<CR>", { silent = true, desc = "Quickfix: next" })
+local function copy_path(path)
+	vim.fn.setreg("+", path)
+	vim.notify("Copied: " .. path)
+end
 
-vim.keymap.set("n", "<leader>p", H.copy_relative_path, { desc = "Copy: relative path" })
-vim.keymap.set("n", "<leader>P", H.copy_absolute_path, { desc = "Copy: absolute path" })
+vim.keymap.set("n", "<leader>p", function() copy_path(vim.fn.expand("%:~:.")) end, { desc = "Copy: relative path" })
+vim.keymap.set("n", "<leader>P", function() copy_path(vim.fn.expand("%:p")) end, { desc = "Copy: absolute path" })
 
 -- Lsp
 vim.keymap.set("n", "gd", function() vim.lsp.buf.definition() end, { desc = "LSP: Goto Definition", })
-vim.keymap.set("n", "<leader>td", H.toggle_diagnostics, { desc = "LSP: Toggle diagnostics" })
+vim.keymap.set("n", "<leader>td", function()
+	local enabled = not vim.diagnostic.is_enabled()
+	vim.diagnostic.enable(enabled)
+	print("Diagnostics: " .. (enabled and "ON" or "OFF"))
+end, { desc = "LSP: Toggle diagnostics" })
 vim.api.nvim_create_user_command("Fmt", function() vim.lsp.buf.format() end, { nargs = 0, desc = "LSP: Format buffer" })
 
 -- Terminal apps
