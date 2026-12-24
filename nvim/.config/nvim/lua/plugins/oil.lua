@@ -1,35 +1,4 @@
-local oil = require("oil")
-
-local function oil_copy()
-	local dir = oil.get_current_dir()
-	local uris = {}
-
-	local start = vim.fn.line("v")
-	local finish = vim.fn.line(".")
-	if start > finish then start, finish = finish, start end
-
-	for i = start, finish do
-		local entry = oil.get_entry_on_line(0, i)
-		if entry then
-			local path = dir .. entry.name
-			if entry.type == "directory" then
-				for _, f in ipairs(vim.fn.glob(path .. "/**/*", true, true)) do
-					if vim.fn.isdirectory(f) == 0 then table.insert(uris, "file://" .. f) end
-				end
-			else
-				table.insert(uris, "file://" .. path)
-			end
-		end
-	end
-
-	if #uris > 0 then
-		vim.fn.system({ "xclip", "-selection", "clipboard", "-t", "text/uri-list" }, table.concat(uris, "\n"))
-		print("Copied " .. #uris .. " files")
-	end
-	vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<Esc>", true, false, true), "n", true)
-end
-
-oil.setup({
+require("oil").setup({
 	view_options = { show_hidden = true },
 	delete_to_trash = true,
 	watch_for_changes = true,
@@ -39,7 +8,8 @@ oil.setup({
 		["<CR>"] = "actions.select",
 		["cd"] = { "actions.tcd", mode = { "n" } },
 		["-"] = "actions.parent",
-		["C"] = { callback = oil_copy, mode = { "n", "v" } },
+		["C"] = { "actions.copy_to_system_clipboard", mode = { "n", "x" } },
+		["P"] = "actions.paste_from_system_clipboard",
 		["gx"] = "actions.open_external",
 	},
 	buf_options = { bufhidden = "", buflisted = false },
