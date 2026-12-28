@@ -18,9 +18,6 @@ require("plugins.oil")
 vim.keymap.set("n", "n", "<CMD>call HiSearch('n')<CR>", { desc = "Vim-highlighter: Next" })
 vim.keymap.set("n", "N", "<CMD>call HiSearch('N')<CR>", { desc = "Vim-highlighter: Previous" })
 
-require("visimatch").setup({
-	chars_lower_limit = 3, -- trigger when 3 chars selected minimum
-	buffers = "current",
-})
+require("visimatch").setup({ chars_lower_limit = 3, buffers = "current" })
 
 vim.cmd[[colorscheme vscode]]
