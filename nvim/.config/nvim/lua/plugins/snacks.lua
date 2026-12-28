@@ -4,11 +4,6 @@ require("snacks").setup({
 		hidden = true,
 		ignored = true,
 		icons = { files = { enabled = false } },
-		win = {
-			input = {
-				keys = { ["<Esc>"] = { "close", mode = { "i", "n" } }, },
-			},
-		},
 	},
 	bigfile = { enabled = true, notify = false },
 })

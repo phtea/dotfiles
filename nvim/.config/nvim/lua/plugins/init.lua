@@ -9,12 +9,18 @@ vim.pack.add({
 	"https://github.com/Mofiqul/vscode.nvim",
 })
 
--- Configure plugins
-require("plugins.snacks")          -- Picker
-require("plugins.gitsigns")        -- Git Signs
-require("plugins.treesitter")      -- Syntax highlighting
-require("plugins.vim-highlighter") -- Temporarily highlight selections
-require("plugins.visimatch")       -- Permanently highlight selections
-require("plugins.lspconfig")       -- Lsp
-require("plugins.oil")             -- File management
-require("plugins.colorscheme")     -- Colorscheme
+require("plugins.snacks")
+require("plugins.gitsigns")
+require("plugins.treesitter")
+require("plugins.lsp")
+require("plugins.oil")
+
+vim.keymap.set("n", "n", "<CMD>call HiSearch('n')<CR>", { desc = "Vim-highlighter: Next" })
+vim.keymap.set("n", "N", "<CMD>call HiSearch('N')<CR>", { desc = "Vim-highlighter: Previous" })
+
+require("visimatch").setup({
+	chars_lower_limit = 3, -- trigger when 3 chars selected minimum
+	buffers = "current",
+})
+
+vim.cmd[[colorscheme vscode]]

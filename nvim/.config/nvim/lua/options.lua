@@ -1,6 +1,6 @@
 vim.cmd[[
 	set ignorecase smartcase number relativenumber tabstop=2 shiftwidth=2 signcolumn=yes pumheight=10
-	set path+=** cursorline switchbuf=useopen confirm cmdheight=1 laststatus=3
+	set path+=** cursorline switchbuf=useopen confirm laststatus=3
 	set undofile noswapfile winborder=single
 ]]
 

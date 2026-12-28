@@ -1,4 +1,6 @@
 vim.loader.enable() -- [experimental] speeds up neovim startup
 
-require("core")
+require("options")
+require("keymaps")
+require("autocmds")
 require("plugins")

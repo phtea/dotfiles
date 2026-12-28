@@ -1,39 +1,26 @@
-require('gitsigns').setup({
-	on_attach = function(bufnr)
-		local gitsigns = require('gitsigns')
+local gs = require("gitsigns")
 
-		local function map(mode, l, r, opts)
-			opts = opts or {}
-			opts.buffer = bufnr
-			vim.keymap.set(mode, l, r, opts)
+gs.setup({
+	signs_staged_enable = false,
+	on_attach = function(bufnr)
+		local function map(lhs, rhs, desc, mode)
+			vim.keymap.set(mode or "n", lhs, rhs, { buffer = bufnr, desc = "Gitsigns: " .. desc })
 		end
 
-		-- Navigation
-		map('n', ']c', gitsigns.next_hunk, { desc = "Gitsigns: Next Change" })
-		map('n', '[c', gitsigns.prev_hunk, { desc = "Gitsigns: Previous Change" })
+		map("]c", function() gs.nav_hunk("next") end, "Next change")
+		map("[c", function() gs.nav_hunk("prev") end, "Previous change")
+		map("ih", gs.select_hunk, "Select hunk", { "o", "x" })
 
-		-- Views
-		map('n', '<leader>gh', gitsigns.preview_hunk, { desc = "Gitsigns: Preview Hunk" })
-		map('n', '<leader>tb', gitsigns.toggle_current_line_blame, { desc = "Gitsigns: Toggle Current Blame Line" })
-		map('n', '<leader>ts', gitsigns.toggle_signs, { desc = "Gitsigns: Toggle signs" })
-		map('n', '<leader>gb', gitsigns.blame_line, { desc = "Gitsigns: Blame Line" })
-		map('n', '<leader>gB', function()
-			local filename = vim.fn.expand('%:t')
-			print(string.format("Git Blame: %s", filename))
-			gitsigns.blame()
-		end, { desc = "Gitsigns: Full Blame" })
+		map("<leader>gh", gs.preview_hunk, "Preview hunk")
+		map("<leader>tb", gs.toggle_current_line_blame, "Toggle current line blame")
+		map("<leader>ts", gs.toggle_signs, "Toggle signs")
+		map("<leader>gb", gs.blame_line, "Blame line")
+		map("<leader>gB", gs.blame, "Git blame")
 
-		-- Changes
-		map('n', '<leader>gs', gitsigns.stage_hunk, { desc = "Gitsigns: Stage Hunk" })
-		map('n', '<leader>gr', gitsigns.reset_hunk, { desc = "Gitsigns: Reset Hunk" })
-
-		-- Buffer
-		map('n', '<leader>gS', gitsigns.stage_buffer, { desc = "Gitsigns: Stage Buffer" })
-		map('n', '<leader>gR', gitsigns.reset_buffer, { desc = "Gitsigns: Reset Buffer" })
-		map('n', '<leader>gu', gitsigns.undo_stage_hunk, { desc = "Gitsigns: Undo Stage Hunk" })
-
-		-- Text object
-		map({ 'o', 'x' }, 'ih', gitsigns.select_hunk)
+		map("<leader>gs", gs.stage_hunk, "Stage hunk")
+		map("<leader>gr", gs.reset_hunk, "Reset hunk")
+		map("<leader>gu", gs.undo_stage_hunk, "Undo stage hunk")
+		map("<leader>gS", gs.stage_buffer, "Stage buffer")
+		map("<leader>gR", gs.reset_buffer, "Reset buffer")
 	end,
-	signs_staged_enable = false,
 })
