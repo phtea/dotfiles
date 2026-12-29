@@ -1,7 +1,7 @@
 vim.cmd[[
 	set ignorecase smartcase number relativenumber tabstop=2 shiftwidth=2 signcolumn=yes pumheight=10
 	set path+=** cursorline switchbuf=useopen confirm laststatus=3
-	set undofile noswapfile winborder=single
+	set undofile noswapfile winborder=single noshowmode
 ]]
 
 vim.opt.langmap = "ёйцукенгшщзхъфывапролджэячсмитьбю;`qwertyuiop[]asdfghjkl\\;'zxcvbnm\\,.,ЁЙЦУКЕНГШЩЗХЪФЫВАПРОЛДЖЭЯЧСМИТЬБЮ;~QWERTYUIOP{}ASDFGHJKL:\"ZXCVBNM<>"
